@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tab Transcriber</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      font-size: 14px;
+      padding: 16px;
+      background: #f9f9f9;
+      color: #1a1a1a;
+      line-height: 1.5;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #111;
+    }
+
+    /* 使い方ガイド */
+    .guide {
+      background: #eef2ff;
+      border-left: 3px solid #6366f1;
+      border-radius: 0 6px 6px 0;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: #374151;
+      line-height: 1.8;
+    }
+    .guide b { display: block; margin-bottom: 2px; color: #4f46e5; }
+
+    .settings {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .settings-header .section-label {
+      margin-bottom: 0;
+    }
+    #apiKeyStatus {
+      font-size: 11px;
+      font-weight: 600;
+      color: #6b7280;
+    }
+    .api-key-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .api-key-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #fff;
+      color: #111827;
+      font-size: 13px;
+    }
+    .api-key-row input:focus {
+      outline: 2px solid rgba(79, 70, 229, 0.15);
+      border-color: #818cf8;
+    }
+    .settings-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .settings-summary {
+      margin-bottom: 8px;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #4b5563;
+      line-height: 1.6;
+    }
+    .help-text {
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+
+    /* ステータスバー */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .status-dot.recording {
+      background: #ef4444;
+      animation: blink 1s ease-in-out infinite;
+    }
+    .status-dot.busy  { background: #f59e0b; }
+    .status-dot.done  { background: #10b981; }
+    .status-dot.error { background: #ef4444; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ボタン */
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    button {
+      padding: 10px 0;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:not(:disabled):active { transform: scale(0.97); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .buttons button { flex: 1; }
+    #startBtn { background: #4f46e5; color: #fff; }
+    #stopBtn  { background: #ef4444; color: #fff; }
+    #saveKeyBtn,
+    #editKeyBtn,
+    #cancelEditKeyBtn,
+    #clearKeyBtn {
+      padding: 9px 12px;
+      background: #f3f4f6;
+      color: #111827;
+      border: 1px solid #d1d5db;
+    }
+
+    /* 文字起こし表示 */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    #transcript {
+      min-height: 160px;
+      max-height: 340px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.8;
+      word-break: break-word;
+      color: #111827;
+      margin-bottom: 10px;
+    }
+    #transcript[data-empty="true"] {
+      color: #9ca3af;
+      font-style: italic;
+    }
+    #transcript hr {
+      border: none;
+      border-top: 1px dashed #e5e7eb;
+      margin: 8px 0;
+    }
+    #transcript p { margin: 0; }
+
+    /* エラー表示 */
+    #errorBox {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #b91c1c;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tab Transcriber</h1>
+
+  <div class="guide">
+    <b>使い方</b>
+    1. OpenAI APIキーを保存する<br>
+    2. 動画ページを開いて再生する<br>
+    3. 「開始」を押す<br>
+    4. 「停止」を押すか、動画が終わると自動で文字起こしを確定<br>
+    ※長い動画は自動で分割し、順番に文字起こしします
+  </div>
+
+  <div class="settings">
+    <div class="settings-header">
+      <div class="section-label">OpenAI API Key</div>
+      <span id="apiKeyStatus">未設定</span>
+    </div>
+    <div id="apiKeySummary" class="settings-summary" hidden>
+      APIキーはこのブラウザに保存済みです。安全のため、保存後のキーはこの画面に再表示しません。
+    </div>
+    <div id="apiKeyEditor">
+      <div class="api-key-row">
+        <input
+          id="apiKeyInput"
+          type="password"
+          placeholder="sk-..."
+          autocomplete="new-password"
+          spellcheck="false"
+        />
+      </div>
+      <div class="settings-actions">
+        <button id="saveKeyBtn" type="button">保存</button>
+        <button id="cancelEditKeyBtn" type="button" hidden>キャンセル</button>
+      </div>
+    </div>
+    <div id="apiKeySavedActions" class="settings-actions" hidden>
+      <button id="editKeyBtn" type="button" hidden>変更</button>
+      <button id="clearKeyBtn" type="button" hidden>削除</button>
+    </div>
+    <p class="help-text">
+      APIキーはこのブラウザにローカル保存されます。文字起こしは各ユーザー自身のOpenAI課金で実行されます。
+    </p>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">待機中</span>
+  </div>
+
+  <div class="buttons">
+    <button id="startBtn">▶ 開始</button>
+    <button id="stopBtn" disabled>■ 停止</button>
+  </div>
+
+  <div class="section-label">文字起こし結果</div>
+  <div id="transcript" data-empty="true">録音後にここへ表示されます</div>
+
+  <div id="errorBox"></div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

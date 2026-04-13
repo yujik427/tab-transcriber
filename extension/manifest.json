@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Transcriber",
+  "version": "0.1.0",
+  "description": "タブの音声をOpenAIで文字起こしします",
+  "permissions": [
+    "tabCapture",
+    "sidePanel",
+    "activeTab",
+    "tabs",
+    "storage",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Tab Transcriber を開く"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ]
+}
